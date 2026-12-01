@@ -1,0 +1,405 @@
+openapi: 3.0.3
+info:
+  title: Сервис распознавания рукописных слов
+  description: REST API для управления записями распознавания рукописных слов на русском языке. Сервис предоставляет CRUD-операции над данными PostgreSQL.
+  version: 1.0.0
+paths:
+  /api/v1/recognitions:
+    post:
+      tags:
+      - Распознавания
+      summary: Создать распознавание по загруженному изображению
+      description: Сохраняет файл и его метаданные, создаёт запись в БД. В рамках ЛР № 3 OCR-модель не запускается, поэтому исходный статус записи — failed.
+      operationId: create_recognition_api_v1_recognitions_post
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_create_recognition_api_v1_recognitions_post'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecognitionRead'
+        '400':
+          description: Пустой файл.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Размер файла превышает 10 МБ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Неподдерживаемый тип или содержимое файла.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Распознавания
+      summary: Получить список распознаваний
+      operationId: list_recognitions_api_v1_recognitions_get
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Количество пропускаемых записей.
+          default: 0
+          title: Offset
+        description: Количество пропускаемых записей.
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Максимум записей в ответе.
+          default: 20
+          title: Limit
+        description: Максимум записей в ответе.
+      - name: status
+        in: query
+        required: false
+        schema:
+          description: Необязательный фильтр по статусу.
+          title: Status
+          enum:
+          - completed
+          - failed
+          type: string
+          nullable: true
+        description: Необязательный фильтр по статусу.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecognitionPage'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/recognitions/{recognition_id}:
+    get:
+      tags:
+      - Распознавания
+      summary: Получить распознавание по идентификатору
+      operationId: get_recognition_api_v1_recognitions__recognition_id__get
+      parameters:
+      - name: recognition_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Recognition Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecognitionRead'
+        '404':
+          description: Запись не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - Распознавания
+      summary: Обновить исправленный текст
+      operationId: update_recognition_api_v1_recognitions__recognition_id__patch
+      parameters:
+      - name: recognition_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Recognition Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecognitionUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecognitionRead'
+        '404':
+          description: Запись не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Ошибка проверки входных данных.
+    delete:
+      tags:
+      - Распознавания
+      summary: Удалить запись распознавания
+      operationId: delete_recognition_api_v1_recognitions__recognition_id__delete
+      parameters:
+      - name: recognition_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Recognition Id
+      responses:
+        '204':
+          description: Successful Response
+        '404':
+          description: Запись не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /health:
+    get:
+      tags:
+      - Служебные
+      summary: Health Check
+      description: Check that the application can open a database connection.
+      operationId: health_check_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+components:
+  schemas:
+    Body_create_recognition_api_v1_recognitions_post:
+      properties:
+        image:
+          type: string
+          format: binary
+          title: Image
+          description: 'Изображение одного рукописного слова: PNG, JPEG или WebP.'
+      type: object
+      required:
+      - image
+      title: Body_create_recognition_api_v1_recognitions_post
+    ErrorResponse:
+      properties:
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: ErrorResponse
+      description: Common error representation.
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+        database:
+          type: string
+          const: connected
+          title: Database
+      type: object
+      required:
+      - status
+      - database
+      title: HealthResponse
+      description: Service and database availability.
+    RecognitionImageRead:
+      properties:
+        recognition_id:
+          type: integer
+          title: Recognition Id
+        file_name:
+          type: string
+          title: File Name
+        content_type:
+          type: string
+          title: Content Type
+        storage_path:
+          type: string
+          title: Storage Path
+        file_size_bytes:
+          type: integer
+          title: File Size Bytes
+        sha256:
+          title: Sha256
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - recognition_id
+      - file_name
+      - content_type
+      - storage_path
+      - file_size_bytes
+      - sha256
+      - created_at
+      title: RecognitionImageRead
+      description: Read-only metadata of the image linked to a recognition, if present.
+    RecognitionPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/RecognitionRead'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        offset:
+          type: integer
+          title: Offset
+        limit:
+          type: integer
+          title: Limit
+      type: object
+      required:
+      - items
+      - total
+      - offset
+      - limit
+      title: RecognitionPage
+      description: Paginated collection response.
+    RecognitionRead:
+      properties:
+        id:
+          type: integer
+          title: Id
+        recognized_text:
+          title: Recognized Text
+          type: string
+          nullable: true
+        corrected_text:
+          title: Corrected Text
+          type: string
+          nullable: true
+        confidence:
+          title: Confidence
+          type: number
+          nullable: true
+        status:
+          type: string
+          enum:
+          - completed
+          - failed
+          title: Status
+        error_message:
+          title: Error Message
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        image:
+          $ref: '#/components/schemas/RecognitionImageRead'
+          nullable: true
+      type: object
+      required:
+      - id
+      - recognized_text
+      - corrected_text
+      - confidence
+      - status
+      - error_message
+      - created_at
+      - updated_at
+      title: RecognitionRead
+      description: Immutable representation returned to API clients.
+    RecognitionUpdate:
+      properties:
+        corrected_text:
+          type: string
+          minLength: 1
+          title: Corrected Text
+          description: New corrected recognition text.
+      additionalProperties: false
+      type: object
+      required:
+      - corrected_text
+      title: RecognitionUpdate
+      description: Payload for changing the user-corrected text of a recognition.
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError

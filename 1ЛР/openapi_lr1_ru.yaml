@@ -1,0 +1,336 @@
+openapi: 3.0.3
+info:
+  title: Сервис распознавания рукописных слов
+  description: >-
+    REST API сервиса для распознавания рукописных слов на русском языке по
+    загруженным изображениям. При создании записи передаётся изображение,
+    содержащее одно рукописное слово. Сервис возвращает результат распознавания
+    и предоставляет операции для просмотра, исправления и удаления записей.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Локальный сервер разработки (адрес для последующей реализации)
+tags:
+  - name: Распознавания
+    description: Создание, просмотр, исправление и удаление результатов распознавания.
+paths:
+  /recognitions:
+    post:
+      tags:
+        - Распознавания
+      summary: Создать распознавание
+      description: Загружает изображение с одним рукописным словом и запускает распознавание.
+      operationId: createRecognition
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - image
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: Изображение, содержащее одно рукописное слово.
+      responses:
+        '201':
+          description: Запись распознавания создана. В случае ошибки модели запись может иметь статус failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recognition'
+        '400':
+          description: Некорректный запрос или файл не передан.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Размер загруженного файла превышает допустимый сервером.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Неподдерживаемый формат изображения.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      tags:
+        - Распознавания
+      summary: Получить список распознаваний
+      description: Возвращает сохранённые записи распознавания с постраничной навигацией.
+      operationId: getRecognitions
+      parameters:
+        - name: offset
+          in: query
+          description: Количество записей, пропускаемых от начала списка.
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          description: Максимальное количество записей в ответе.
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Список записей распознавания.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecognitionPage'
+        '400':
+          description: Некорректные параметры запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /recognitions/{id}:
+    parameters:
+      - name: id
+        in: path
+        description: Уникальный идентификатор записи распознавания.
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+    get:
+      tags:
+        - Распознавания
+      summary: Получить распознавание по идентификатору
+      operationId: getRecognitionById
+      responses:
+        '200':
+          description: Найденная запись распознавания.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recognition'
+        '404':
+          description: Запись с указанным идентификатором не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      tags:
+        - Распознавания
+      summary: Исправить распознанное слово
+      description: Сохраняет текстовую корректировку пользователя, не изменяя исходный результат модели.
+      operationId: updateRecognition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecognitionUpdate'
+      responses:
+        '200':
+          description: Запись успешно обновлена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recognition'
+        '400':
+          description: Некорректное тело запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись с указанным идентификатором не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+        - Распознавания
+      summary: Удалить распознавание
+      operationId: deleteRecognition
+      responses:
+        '204':
+          description: Запись успешно удалена. Тело ответа отсутствует.
+        '404':
+          description: Запись с указанным идентификатором не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Recognition:
+      type: object
+      description: Основная модель данных — одна операция распознавания одного изображения.
+      required:
+        - id
+        - imageFileName
+        - imageContentType
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Уникальный идентификатор записи.
+          example: 17
+        imageFileName:
+          type: string
+          description: Имя загруженного файла.
+          example: word_001.png
+        imageContentType:
+          type: string
+          description: MIME-тип изображения.
+          enum:
+            - image/png
+            - image/jpeg
+            - image/webp
+          example: image/png
+        recognizedText:
+          type: string
+          nullable: true
+          description: Исходный текст, полученный от алгоритма распознавания. null, если распознать слово не удалось.
+          example: здравствуйте
+        correctedText:
+          type: string
+          nullable: true
+          description: Исправленный пользователем текст. null, если пользователь не вносил исправление.
+          example: здравствуйте
+        confidence:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          nullable: true
+          description: Оценка уверенности алгоритма в диапазоне от 0 до 1, если выбранный алгоритм её предоставляет.
+          example: 0.94
+        status:
+          type: string
+          description: Итоговый статус операции распознавания.
+          enum:
+            - completed
+            - failed
+          example: completed
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Дата и время создания записи.
+          example: '2026-12-01T12:30:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Дата и время последнего изменения записи.
+          example: '2026-12-01T12:35:00Z'
+
+    RecognitionPage:
+      type: object
+      description: Результат постраничного получения списка распознаваний.
+      required:
+        - items
+        - total
+        - offset
+        - limit
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recognition'
+        total:
+          type: integer
+          format: int64
+          description: Общее количество записей.
+          example: 42
+        offset:
+          type: integer
+          format: int64
+          description: Фактически применённое смещение.
+          example: 0
+        limit:
+          type: integer
+          format: int32
+          description: Фактически применённый лимит.
+          example: 20
+
+    RecognitionUpdate:
+      type: object
+      description: Данные для сохранения исправленного пользователем слова.
+      required:
+        - correctedText
+      properties:
+        correctedText:
+          type: string
+          nullable: true
+          description: Исправленный текст. Передача null сбрасывает ранее сохранённую корректировку.
+          example: здравствуйте
+
+    Error:
+      type: object
+      description: Стандартное описание ошибки API.
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: integer
+          format: int32
+          description: Числовой код ошибки.
+          example: 404
+        message:
+          type: string
+          description: Человекочитаемое описание ошибки.
+          example: Запись распознавания не найдена.
+        details:
+          type: string
+          nullable: true
+          description: Дополнительные сведения об ошибке, если они доступны.
+          example: Запись с id=17 отсутствует.
