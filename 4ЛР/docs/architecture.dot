@@ -1,0 +1,17 @@
+digraph architecture {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.35", ranksep="0.45", fontname="Times New Roman", label="Архитектура REST-сервиса", labelloc="t", fontsize=18];
+  node [shape=box, style="rounded", color="#4B5563", fontcolor="#111827", fontname="Times New Roman", fontsize=12, margin="0.18,0.12"];
+  edge [color="#6B7280", fontname="Times New Roman", fontsize=10, arrowsize=0.8];
+  client [label="Клиент\nHTTP-запрос"];
+  api [label="API layer\nFastAPI: маршруты и HTTP-ответы"];
+  schemas [label="Schemas\nPydantic: валидация и неизменяемые DTO"];
+  service [label="Service layer\nсценарии и транзакции"];
+  repo [label="Repository / DAO\nSQLAlchemy-запросы"];
+  db [label="PostgreSQL\nhandwriting_db"];
+  client -> api;
+  api -> schemas [dir=both, label="проверка / ответ"];
+  api -> service;
+  service -> repo;
+  repo -> db;
+  {rank=same; schemas; service;}
+}

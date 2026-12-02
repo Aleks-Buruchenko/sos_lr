@@ -1,0 +1,36 @@
+digraph ER {
+  graph [rankdir=LR, bgcolor="white", pad="0.20", nodesep="0.65", ranksep="1.05", splines=ortho, fontname="Times New Roman", label="Структура базы данных сервиса распознавания рукописных слов", labelloc=t, fontsize=18];
+  node [shape=plain, fontname="Times New Roman", fontsize=12];
+  edge [fontname="Times New Roman", fontsize=11, color="#333333", penwidth=1.4, dir=none, arrowhead=none];
+
+  recognitions [label=<
+    <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#333333">
+      <TR><TD BGCOLOR="#E7EDF5" COLSPAN="2"><B>recognitions</B></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B> id</TD><TD ALIGN="LEFT">BIGINT</TD></TR>
+      <TR><TD ALIGN="LEFT">recognized_text</TD><TD ALIGN="LEFT">TEXT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">corrected_text</TD><TD ALIGN="LEFT">TEXT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">confidence</TD><TD ALIGN="LEFT">NUMERIC(5,4) NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">status</TD><TD ALIGN="LEFT">VARCHAR(16)</TD></TR>
+      <TR><TD ALIGN="LEFT">error_message</TD><TD ALIGN="LEFT">TEXT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">created_at</TD><TD ALIGN="LEFT">TIMESTAMPTZ</TD></TR>
+      <TR><TD ALIGN="LEFT">updated_at</TD><TD ALIGN="LEFT">TIMESTAMPTZ</TD></TR>
+    </TABLE>
+  >];
+
+  recognition_images [label=<
+    <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#333333">
+      <TR><TD BGCOLOR="#E7EDF5" COLSPAN="2"><B>recognition_images</B></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK, FK</B> recognition_id</TD><TD ALIGN="LEFT">BIGINT</TD></TR>
+      <TR><TD ALIGN="LEFT">file_name</TD><TD ALIGN="LEFT">VARCHAR(255)</TD></TR>
+      <TR><TD ALIGN="LEFT">content_type</TD><TD ALIGN="LEFT">VARCHAR(100)</TD></TR>
+      <TR><TD ALIGN="LEFT">storage_path</TD><TD ALIGN="LEFT">VARCHAR(1024), UNIQUE</TD></TR>
+      <TR><TD ALIGN="LEFT">file_size_bytes</TD><TD ALIGN="LEFT">BIGINT</TD></TR>
+      <TR><TD ALIGN="LEFT">sha256</TD><TD ALIGN="LEFT">CHAR(64) NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">created_at</TD><TD ALIGN="LEFT">TIMESTAMPTZ</TD></TR>
+    </TABLE>
+  >];
+
+  relation [shape=box, style="rounded", color="#666666", fontname="Times New Roman", fontsize=11, margin="0.16,0.10", label="1 : 0..1\nодна операция — не более одного изображения"];
+  recognitions -> relation [minlen=1];
+  relation -> recognition_images [minlen=1];
+}

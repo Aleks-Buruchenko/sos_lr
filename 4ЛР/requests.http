@@ -1,0 +1,19 @@
+### Health check
+GET http://127.0.0.1:8080/health
+
+### Create recognition
+POST http://127.0.0.1:8080/api/v1/recognitions
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="image"; filename="word.png"
+Content-Type: image/png
+
+< ./word.png
+------Boundary--
+
+### List recognitions
+GET http://127.0.0.1:8080/api/v1/recognitions?offset=0&limit=20
+
+### Download DOCX report (save response as a file in a REST client)
+GET http://127.0.0.1:8080/api/v1/reports/recognitions

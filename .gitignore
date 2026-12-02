@@ -1,19 +1,29 @@
 # Python
-.venv/
-venv/
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
+*.pyo
 
-# Secrets
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 
-# macOS / Windows
+# IDE
+.idea/
+.vscode/
+
+# macOS
 .DS_Store
-.AppleDouble
-Thumbs.db
-.DS_Store
+
+# Tests and cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated files
+*.log
